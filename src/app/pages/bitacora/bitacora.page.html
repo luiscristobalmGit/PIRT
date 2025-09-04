@@ -1,0 +1,60 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Bitácora</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="cargarBitacora()">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Lista de registros -->
+  <ion-list *ngIf="!isLoading && bitacoraData.length > 0">
+    <ion-item *ngFor="let item of bitacoraData" lines="full">
+      <ion-label class="ion-text-wrap">
+        
+        <!-- Encabezado principal -->
+        <h1><strong>Fecha y hora de la acción:</strong> {{ formatFecha(item.fechaCreacion) }}</h1>
+        <h2><strong>Acción:</strong> {{ item.nombreAccion }}</h2>
+        <h2>{{ getNombreCompleto(item) }}</h2>
+        <p><strong>Cuenta:</strong> {{ item.cuenta }}</p>
+        <p><strong>Activo:</strong> {{ item.activo === 1 ? 'Sí' : 'No' }}</p>
+
+        <!-- Detalles adicionales -->
+        <p *ngIf="item.detalles"><strong>Detalles:</strong> {{ item.detalles }}</p>
+        <p *ngIf="item.ip"><strong>IP:</strong> {{ item.ip }}</p>
+        <p><strong>ID Registro:</strong> {{ item.id }}</p>
+        <p><strong>ID Usuario:</strong> {{ item.idUsuarios }}</p>
+
+        <!-- Correos -->
+        <div *ngIf="getCorreos(item).length > 0" class="ion-padding-top">
+          <p><strong>Correos:</strong></p>
+          <ion-chip *ngFor="let correo of getCorreos(item)" [color]="correo.CorreoActivo ? 'success' : 'danger'">
+            <ion-label>{{ correo.Correo }} ({{ correo.Tipo }})</ion-label>
+          </ion-chip>
+        </div>
+
+        <!-- Roles -->
+        <div *ngIf="getRoles(item).length > 0" class="ion-padding-top">
+          <p><strong>Roles asignados al usuario:</strong></p>
+          <ion-chip *ngFor="let rol of getRoles(item)" color="primary">
+            <ion-label>{{ rol.tipoRol || 'Rol ' + rol.idTipoRol }}</ion-label>
+          </ion-chip>
+        </div>
+
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+  <!-- Loading -->
+  <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
+
+  <!-- Error -->
+  <ion-text color="danger" *ngIf="!isLoading && errorMessage">
+    <p class="ion-padding">{{ errorMessage }}</p>
+  </ion-text>
+</ion-content>

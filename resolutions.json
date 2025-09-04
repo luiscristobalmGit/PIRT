@@ -1,0 +1,6 @@
+{ "resolutions": {
+    "@angular/compiler": "20.1.3",
+    "@angular/platform-browser-dynamic": "20.1.3",
+    "typescript": "5.3.3"
+  }
+}

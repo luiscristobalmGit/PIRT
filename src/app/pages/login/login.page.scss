@@ -1,0 +1,27 @@
+ion-content {
+  --background: var(--ion-color-light);
+}
+
+form {
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+ion-item {
+  --background: transparent;
+  --border-color: var(--ion-color-medium);
+  margin-bottom: 16px;
+}
+
+ion-note {
+  display: block;
+  margin: 8px 0;
+}
+
+ion-button {
+  margin-top: 24px;
+}
+
+ion-spinner {
+  margin-right: 8px;
+}

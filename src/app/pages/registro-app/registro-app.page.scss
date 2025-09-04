@@ -1,0 +1,43 @@
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr 2fr 1fr;
+  gap: 20px;
+  width: 100%;
+}
+
+.form-column {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.empty-column {
+  /* Columna vacía para espaciado */
+}
+
+ion-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+ion-input, ion-select {
+  background-color: var(--ion-color-light);
+  border-radius: 8px;
+  --padding-start: 10px !important;
+  --padding-end: 10px !important;
+}
+
+ion-note {
+  color: var(--ion-color-primary);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .form-column {
+    grid-column: span 1;
+  }
+}

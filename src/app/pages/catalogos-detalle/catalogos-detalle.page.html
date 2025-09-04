@@ -1,0 +1,47 @@
+<ion-header>
+  <ion-toolbar color="secondary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/catalogos"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Detalle Catálogo</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ng-container *ngIf="catalogo; else cargando">
+  <ion-content>
+    <ion-button expand="block" color="primary" (click)="agregarRegistro()">
+      Agregar Registro
+    </ion-button>
+
+    <!-- Lista de registros -->
+    <ng-container *ngIf="registros.length > 0">
+      <ion-list>
+        <ion-item *ngFor="let r of registros">
+          <ion-label>
+            <div *ngFor="let entry of getEntries(r)">
+              <strong>{{ entry.key }}:</strong> {{ entry.value }}
+            </div>
+          </ion-label>
+          <ion-button fill="clear" color="warning" (click)="editarRegistro(r)">
+            Editar
+          </ion-button>
+          <ion-button fill="clear" color="danger" (click)="eliminarRegistro(r)">
+            Eliminar
+          </ion-button>
+        </ion-item>
+      </ion-list>
+    </ng-container>
+
+    <!-- Mensaje cuando no hay registros -->
+    <ng-container *ngIf="registros.length === 0 && !cargandoRegistros">
+      <p>No hay registros.</p>
+    </ng-container>
+  </ion-content>
+</ng-container>
+
+<ng-template #cargando>
+  <ion-content>
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Cargando detalle...</p>
+  </ion-content>
+</ng-template>
