@@ -29,30 +29,20 @@ export class BitacoraService {
         activo: payload.activo ?? 1
       };
 
-      await firstValueFrom(
-        this.http.post<void>(`${this.BASE_URL}/api/bitacora`, body, { headers: this.getHeaders() })
+      console.log('Enviando a bitácora:', body);
+
+      const response = await firstValueFrom(
+        this.http.post<any>(`${this.BASE_URL}/api/bitacora`, body, { headers: this.getHeaders() })
       );
-    } catch (error) {
-      console.error('Error al registrar en bitácora:', error);
+      
+      console.log('Respuesta de bitácora:', response);
+    } catch (error: any) {
+      console.error('Error completo al registrar en bitácora:', error);
+      console.error('URL:', `${this.BASE_URL}/api/bitacora`);
+      console.error('Payload recibido:', payload);
+      console.error('Status:', error.status);
+      console.error('Mensaje de error:', error.error);
       throw error;
-    }
-  }
-
-  // Registrar intento fallido
-  async registrarIntentoFallido( idUsuarios: number, cuenta: string, idAcciones: number = 3): Promise<void> {
-    try {
-      const body = {
-        idUsuarios,
-        cuenta,
-        idAcciones,
-        activo: 0
-      };
-
-      await firstValueFrom(
-        this.http.post<void>(`${this.BASE_URL}/api/bitacora`, body, { headers: this.getHeaders() })
-      );
-    } catch (error) {
-      console.error('Error al registrar intento fallido:', error);
     }
   }
 
@@ -79,7 +69,10 @@ export class BitacoraService {
           params.append(key, filtros[key]);
         }
       });
-      url += `&${params.toString()}`;
+      const query = params.toString();
+      if (query) {
+        url += `&${query}`;
+      }
     }
 
     return this.http.get<BitacoraResponse>(url).pipe(

@@ -1,47 +1,897 @@
 <ion-header>
   <ion-toolbar color="secondary">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/catalogos"></ion-back-button>
+      <ion-back-button defaultHref="/catalogos" text="Regresar"></ion-back-button>
     </ion-buttons>
-    <ion-title>Detalle Catálogo</ion-title>
+    <ion-title>
+      {{ catalogoNombre || (registroActual?.Descripcion || 'Detalle Catálogo') }}
+      <span *ngIf="nuevoRegistroPendiente" style="color: var(--ion-color-warning); font-size: 0.8em;">(NUEVO)</span>
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="debugDatos()" fill="clear" size="small">
+        <ion-icon name="bug" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ng-container *ngIf="catalogo; else cargando">
-  <ion-content>
-    <ion-button expand="block" color="primary" (click)="agregarRegistro()">
-      Agregar Registro
-    </ion-button>
-
-    <!-- Lista de registros -->
-    <ng-container *ngIf="registros.length > 0">
-      <ion-list>
-        <ion-item *ngFor="let r of registros">
-          <ion-label>
-            <div *ngFor="let entry of getEntries(r)">
-              <strong>{{ entry.key }}:</strong> {{ entry.value }}
-            </div>
-          </ion-label>
-          <ion-button fill="clear" color="warning" (click)="editarRegistro(r)">
-            Editar
-          </ion-button>
-          <ion-button fill="clear" color="danger" (click)="eliminarRegistro(r)">
-            Eliminar
-          </ion-button>
-        </ion-item>
-      </ion-list>
-    </ng-container>
-
-    <!-- Mensaje cuando no hay registros -->
-    <ng-container *ngIf="registros.length === 0 && !cargandoRegistros">
-      <p>No hay registros.</p>
-    </ng-container>
+<ng-container *ngIf="cargandoRegistros; else contenidoCatalogo">
+  <ion-content class="ion-padding">
+    <div class="loading-container">
+      <ion-spinner name="crescent" class="loading-spinner"></ion-spinner>
+      <p class="loading-text">Cargando detalle del catálogo...</p>
+    </div>
   </ion-content>
 </ng-container>
 
-<ng-template #cargando>
-  <ion-content>
-    <ion-spinner name="crescent"></ion-spinner>
-    <p>Cargando detalle...</p>
+<ng-template #contenidoCatalogo>
+  <ion-content class="catalogo-content">
+
+    <!-- 🔥 MENSAJE SIN REGISTROS -->
+    <div *ngIf="sinRegistros && !nuevoRegistroPendiente"
+      style="text-align:center; padding:40px;"
+      class="sin-registros-container">
+
+      <!-- BOTÓN GLOBAL NUEVO -->
+      <div class="nuevo-global-container"
+          *ngIf="!nuevoRegistroPendiente && !bloquearNuevoRegistro">
+
+        <ion-button
+          color="primary"
+          (click)="nuevoRegistro()"
+          [disabled]="bloquearNuevoRegistro"
+          *ngIf="sinRegistros || !nuevoRegistroPendiente"
+        >
+
+          <ion-icon
+            name="add-circle-outline"
+            slot="start">
+          </ion-icon>
+
+          Crear nuevo registro
+
+        </ion-button>
+
+      </div>
+
+      <ion-card>
+        <ion-card-content class="ion-text-center">
+          <ion-icon name="information-circle-outline"
+                    size="large"
+                    color="medium">
+          </ion-icon>
+
+          <h2>Sin Registros</h2>
+
+          <div class="mensaje-sin-registros">
+
+            <ion-icon
+              name="add-circle-outline"
+              class="icono-nuevo">
+            </ion-icon>
+
+            <p *ngIf="!bloquearNuevoRegistro">
+              De clic en el botón
+              <span class="icono-inline">
+                <ion-icon name="add-circle-outline"></ion-icon>
+              </span>
+              <strong>Crear nuevo registro</strong>
+              para ingresar uno.
+            </p>
+
+            <p *ngIf="bloquearNuevoRegistro">
+              {{ mensajeDependencia }}
+            </p>
+
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+    </div>    
+
+    <form *ngIf="!sinRegistros || nuevoRegistroPendiente"
+          [formGroup]="form">
+
+    <div class="container"
+        *ngIf="(registros && registros.length > 0) || nuevoRegistroPendiente">
+
+        <!-- NAV SUPERIOR -->
+        <div class="navigation-header">
+          <div class="nav-buttons">
+            <ion-button fill="outline" color="medium"
+                        (click)="anteriorRegistro()"
+                        [disabled]="indiceActual === 0 || nuevoRegistroPendiente"
+                        class="nav-button">
+              <ion-icon name="chevron-back" slot="start"></ion-icon>
+              Anterior
+            </ion-button>
+
+            <div class="counter">
+              <span class="counter-text">Registro {{ indiceActual + 1 }} de {{ registros.length }}</span>
+              <span *ngIf="nuevoRegistroPendiente" class="new-badge">NUEVO</span>
+            </div>
+
+            <ion-button fill="outline" color="medium"
+                        (click)="siguienteRegistro()"
+                        [disabled]="indiceActual === registros.length - 1 || nuevoRegistroPendiente"
+                        class="nav-button">
+              Siguiente
+              <ion-icon name="chevron-forward" slot="end"></ion-icon>
+            </ion-button>
+          </div>
+
+          <div class="action-buttons">
+
+            <ion-button fill="solid" color="primary"
+                        (click)="nuevoRegistro()"
+                        *ngIf="sinRegistros || !nuevoRegistroPendiente"
+                        [disabled]="nuevoRegistroPendiente || bloquearNuevoRegistro"
+                        class="action-button">
+              <ion-icon name="add" slot="start"></ion-icon>
+              Nuevo
+            </ion-button>            
+            
+            <ion-button *ngIf="nuevoRegistroPendiente"
+                        fill="outline" color="medium"
+                        (click)="deshacerNuevoRegistro()"
+                        class="action-button">
+              <ion-icon name="close" slot="start"></ion-icon>
+              Cancelar
+            </ion-button>
+          </div>
+        </div>
+
+        <div *ngIf="hayCambios" class="escape-message">
+          <ion-chip color="warning" outline>
+            <ion-icon name="alert-circle"></ion-icon>
+            <ion-label>Presiona ESC para cancelar cambios</ion-label>
+          </ion-chip>
+        </div>
+
+        <!-- CARD -->
+        <ion-card class="data-card"
+          *ngIf="registros.length > 0 || nuevoRegistroPendiente">
+          <ion-card-header class="card-header">
+            <ion-card-title class="card-title">
+              <span *ngIf="nuevoRegistroPendiente">Nuevo Registro</span>
+              <span *ngIf="!nuevoRegistroPendiente">Información del Registro</span>
+            </ion-card-title>
+            <ion-card-subtitle class="card-subtitle">
+              Campos editables están resaltados en azul al hacer clic
+            </ion-card-subtitle>
+          </ion-card-header>
+
+          <ion-card-content class="card-content">
+            <div class="grid-campos">
+
+              <div
+                class="campo-grid"
+                *ngFor="let campo of camposParaMostrar; trackBy: trackCampo">
+
+
+                <!-- 🔥 USUARIO AGRUPADO COMO FECHAS -->
+                <ng-container *ngIf="esCampoUsuario(campo)">
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <!-- ID -->
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                            <span class="id-badge">ID</span>
+                          </label>
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+                        </div>
+                      </div>
+
+                      <!-- SELECT -->
+                      <div class="field-col">
+                        <div class="field-item external-origin">
+                          <label class="field-label">Usuario</label>
+                          <ion-select
+                            formControlName="__usuarioSeleccionado"
+                            interface="popover"
+                            class="field-select">
+                            <ion-select-option
+                              *ngFor="let u of usuariosCatalogo"
+                              [value]="u.Id">
+                              {{ u.Paterno }} {{ u.Materno }} {{ u.Nombre }}
+                            </ion-select-option>
+                          </ion-select>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- 🔥 TIPO ROL -->
+                <ng-container *ngIf="esCampoTipoRol(campo)">
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                            <span class="id-badge"></span>
+                          </label>
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+                        <div class="field-item external-origin">
+                          <label class="field-label">Tipo Rol</label>
+                          <ion-select
+                            formControlName="__tipoRolSeleccionado"
+                            interface="popover"
+                            class="field-select">
+                            <ion-select-option
+                              *ngFor="let r of tipoRolCatalogo"
+                              [value]="r.Id">
+                              {{ r.TipoRol }}
+                            </ion-select-option>
+                          </ion-select>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- 🔥 ACCIONES -->
+                <ng-container *ngIf="esCampoAcciones(campo)">
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                            <span class="id-badge"></span>
+                          </label>
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+                        <div class="field-item external-origin">
+                          <label class="field-label">Acciones</label>
+                          <ion-select
+                            formControlName="__accionesSeleccionadas"
+                            interface="popover"
+                            class="field-select">
+                            <ion-select-option
+                              *ngFor="let r of accionesCatalogo"
+                              [value]="r.Id">
+                              {{ r.Acciones }}
+                            </ion-select-option>
+                          </ion-select>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- 🔥 TIPO CORREO -->
+                <ng-container *ngIf="esCampoTipoCorreo(campo)">
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <!-- ID -->
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                            <span class="id-badge">ID</span>
+                          </label>
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+                        </div>
+                      </div>
+
+                      <!-- SELECT -->
+                      <div class="field-col">
+                        <div class="field-item external-origin">
+                          <label class="field-label">Tipo Correo</label>
+                          <ion-select
+                            formControlName="__tipoCorreoSeleccionado"
+                            interface="popover"
+                            class="field-select">
+
+                            <ion-select-option
+                              *ngFor="let t of tipoCorreoCatalogo"
+                              [value]="t.Id">
+                              {{ t.TipoCorreo }}
+                            </ion-select-option>
+
+                          </ion-select>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- 🔥 REQUERIMIENTOS PLATAFORMA -->
+                <ng-container *ngIf="esCampoRequerimientosPlataforma(campo)">
+                
+                  <div class="related-group full-width external-origin">
+                
+                    <div class="group-row">
+                
+                      <div class="field-col">
+
+                        <div class="field-item readonly external-origin">
+
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+
+                        </div>
+
+                      </div>
+
+                      <div class="field-col">
+
+                        <div class="field-item">
+
+                          <label class="field-label">
+                            Proyecto
+                          </label>
+
+                          <ion-select
+                            formControlName="__proyectoSeleccionado"
+                            interface="popover"
+                            placeholder="Seleccione proyecto"
+                            okText="Seleccionar"
+                            cancelText="Cancelar"
+                            class="field-select">
+
+                          <ion-select-option
+                            *ngFor="let p of proyectosCatalogo; trackBy: trackProyecto"
+                            [value]="p.Id">
+                            {{ p.NombreProyecto }}
+                          </ion-select-option>
+
+                          </ion-select>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                </ng-container>                
+
+                <!-- 🔥 FECHAS AGRUPADAS -->
+                <ng-container *ngIf="esFechaCreacion(campo)">
+                  <div class="related-group full-width">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly catalog-origin">
+                          <label class="field-label">
+
+                            <ion-icon
+                              [name]="getIconoCampo(campo)"
+                              class="icono-campo">
+                            </ion-icon>
+
+                            {{ getNombreDisplay(campo) }}
+                            <span class="badge">Fecha</span>
+                          </label>
+                          <ion-input [formControlName]="campo.claveEdicion" readonly class="field-input readonly"></ion-input>
+                        </div>
+                      </div>
+
+                      <div class="field-col" *ngIf="campoFechaMod as mod">
+                        <div class="field-item readonly catalog-origin">
+                          <label class="field-label">
+                            {{ getNombreDisplay(mod) }}
+                            <span class="badge">Fecha</span>
+                          </label>
+                          <ion-input [formControlName]="mod.claveEdicion" readonly class="field-input readonly"></ion-input>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- 🔥 CUENTA + USUARIOS_CUENTA EN DOS COLUMNAS -->
+                <ng-container *ngIf="campo.nombre === 'Cuenta'">
+
+                  <div class="related-group full-width">
+                    <div class="group-row">
+
+                      <!-- Cuenta -->
+                      <div class="field-col">
+                        <div class="field-item catalog-origin"
+                            [class.readonly]="campo.esReadonly"
+                            [class.blocked]="estaBloqueado(campo)">
+
+                          <label class="field-label">
+
+                            <ion-icon
+                              [name]="getIconoCampo(campo)"
+                              class="icono-campo">
+                            </ion-icon>
+
+                            {{ getNombreDisplay(campo) }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            [readonly]="campo.esReadonly"
+                            class="field-input">
+                          </ion-input>
+
+                        </div>
+                      </div>
+
+                      <!-- Usuarios_Cuenta -->
+                      <div class="field-col"
+                        *ngIf="usuarioCuentaCampo as usuarioCuenta">
+
+                        <div class="field-item external-origin readonly">
+
+                          <label class="field-label">
+                            {{ getNombreDisplay(usuarioCuenta) }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="usuarioCuenta.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+                  </div>
+
+                </ng-container>
+
+                <ng-container *ngIf="esCampoEstatusProyecto(campo)">
+
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+
+                        <div class="field-item">
+
+                          <label class="field-label">
+                            Estatus Proyecto
+                          </label>
+
+                          <ion-select formControlName="__estatusProyectoSeleccionado">
+
+                            <ion-select-option
+                              *ngFor="let e of estatusProyectoCatalogo"
+                              [value]="e.Id">
+
+                              {{ e.Descripcion }}
+
+                            </ion-select-option>
+
+                          </ion-select>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+                  </div>
+
+                </ng-container>
+
+                <ng-container *ngIf="esCampoAreaSolicitante(campo)">
+
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+
+                        <div class="field-item">
+
+                          <label class="field-label">
+                            Área Solicitante
+                          </label>
+
+                          <ion-select formControlName="__areaSolicitanteSeleccionado">
+
+                            <ion-select-option
+                              *ngFor="let e of areaSolicitanteCatalogo"
+                              [value]="e.Id">
+
+                              {{ e.Descripcion }}
+
+                            </ion-select-option>
+
+                          </ion-select>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+                  </div>
+
+                </ng-container>
+
+                <ng-container *ngIf="esCampoNombreResponsables(campo)">
+
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+
+                        <div class="field-item">
+
+                          <label class="field-label">
+                            Responsable
+                          </label>
+
+                          <ion-select
+                            formControlName="__nombreResponsablesSeleccionado"
+                            interface="popover"
+                            class="field-select">
+
+                            <ion-select-option
+                              *ngFor="let r of nombreResponsablesCatalogo"
+                              [value]="r.Id">
+
+                              {{ r.Descripcion }}
+
+                            </ion-select-option>
+
+                          </ion-select>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+                  </div>
+
+                </ng-container>
+
+                <ng-container *ngIf="esCampoEntornos(campo)">
+
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+
+                        <div class="field-item">
+
+                          <label class="field-label">
+                            Entorno
+                          </label>
+
+                          <ion-select
+                            formControlName="__entornosSeleccionado"
+                            interface="popover"
+                            class="field-select">
+
+                            <ion-select-option
+                              *ngFor="let e of entornosCatalogo"
+                              [value]="e.Id">
+
+                              {{ e.Descripcion }}
+
+                            </ion-select-option>
+
+                          </ion-select>
+
+                        </div>
+
+                      </div>
+
+                    </div>
+                  </div>
+
+                </ng-container>
+
+                <!-- 🔥 COMBO LENGUAJES PROYECTO -->
+                <ng-container *ngIf="esCampoLenguajesProyecto(campo)">
+
+                  <div class="related-group full-width external-origin">
+
+                    <div class="group-row">
+
+                      <!-- ID -->
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                          </label>
+
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+                        </div>
+                      </div>
+
+                      <!-- SELECT -->
+                      <div class="field-col">
+                        <div class="field-item">
+                          <label class="field-label">
+                            Lenguaje Proyecto
+                          </label>
+
+                          <ion-select
+                            formControlName="__lenguajeProyectoSeleccionado"
+                            interface="popover"
+                            class="field-select">
+
+                            <ion-select-option
+                              *ngFor="let item of lenguajesProyectoCatalogo; trackBy: trackProyecto"
+                              [value]="item.Id">
+
+                              {{ item.Descripcion }}
+
+                            </ion-select-option>
+
+                          </ion-select>
+
+                        </div>
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                </ng-container>
+
+                <!-- 🔥 PLATAFORMAS -->
+                <ng-container *ngIf="esCampoPlataformas(campo)">
+                  <div class="related-group full-width external-origin">
+                    <div class="group-row">
+
+                      <div class="field-col">
+                        <div class="field-item readonly external-origin">
+                          <label class="field-label">
+                            {{ campo.nombre }}
+                            <span class="id-badge"></span>
+                          </label>
+                          <ion-input
+                            [formControlName]="campo.claveEdicion"
+                            readonly
+                            class="field-input readonly">
+                          </ion-input>
+                        </div>
+                      </div>
+
+                      <div class="field-col">
+                        <div class="field-item external-origin">
+                          <label class="field-label">Plataformas</label>
+                          <ion-select
+                            formControlName="__plataformasSeleccionadas"
+                            interface="popover"
+                            class="field-select">
+                            <ion-select-option
+                              *ngFor="let r of plataformasCatalogo"
+                              [value]="r.Id">
+                              {{ r.Descripcion }}
+                            </ion-select-option>
+                          </ion-select>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- CAMPOS NORMALES -->
+                <div *ngIf="campo.nombre !== 'Cuenta' &&
+                    campo.nombre !== 'Usuarios_Cuenta' &&
+                    !esCampoUsuario(campo) && 
+                    !esCampoTipoRol(campo) && 
+                    !esCampoAcciones(campo) &&
+                    !esCampoTipoCorreo(campo) &&
+                    !esCampoRequerimientosPlataforma(campo) &&
+                    !esCampoLenguajesProyecto(campo) &&
+                    !esCampoEstatusProyecto(campo) &&
+                    !esCampoAreaSolicitante(campo) &&
+                    !esCampoNombreResponsables(campo) &&
+                    !esCampoEntornos(campo) &&
+                    !esCampoPlataformas(campo) &&
+                    !esFechaCreacion(campo) && 
+                    !esFechaModificacion(campo)"
+                    class="field-item full-width"
+                     [class.readonly]="campo.esReadonly"
+                     [class.blocked]="estaBloqueado(campo)"
+                     [class.catalog-origin]="!esCampoExterno(campo)"
+                     [class.external-origin]="esCampoExterno(campo)">
+
+                  <label class="field-label">
+
+                    <ion-icon
+                      [name]="getIconoCampo(campo)"
+                      class="icono-campo">
+                    </ion-icon>
+
+                    {{ campo.nombre === 'IdPlataformas' ? campo.nombre : getNombreDisplay(campo) }}
+                    <span *ngIf="campo.esId" class="id-badge">ID</span>
+                    <span *ngIf="campo.nombre === 'Activo'" class="badge">Estado</span>
+                    <span *ngIf="campo.nombre.includes('Fecha')" class="badge">Fecha</span>
+                  </label>
+
+                  <ion-select *ngIf="campo.nombre === 'Activo'"
+                              interface="action-sheet"
+                              [formControlName]="campo.claveEdicion"
+                              class="field-select">
+                    <ion-select-option [value]="1">Activo</ion-select-option>
+                    <ion-select-option [value]="0">Inactivo</ion-select-option>
+                  </ion-select>
+
+                  <ion-input *ngIf="campo.nombre !== 'Activo'"
+                             [formControlName]="campo.claveEdicion"
+                             [readonly]="campo.esReadonly"
+                             class="field-input">
+                  </ion-input>
+                </div>
+
+              </div>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
+        <!-- NAV INFERIOR -->
+        <div class="bottom-navigation">
+          <div class="nav-buttons">
+            <ion-button fill="outline" color="medium"
+                        (click)="anteriorRegistro()"
+                        [disabled]="indiceActual === 0 || nuevoRegistroPendiente"
+                        class="nav-button">
+              <ion-icon name="chevron-back" slot="start"></ion-icon>
+              Anterior
+            </ion-button>
+
+            <div class="counter">
+              <span class="counter-text">Registro {{ indiceActual + 1 }} de {{ registros.length }}</span>
+              <span *ngIf="nuevoRegistroPendiente" class="new-badge">NUEVO</span>
+            </div>
+
+            <ion-button fill="outline" color="medium"
+                        (click)="siguienteRegistro()"
+                        [disabled]="indiceActual === registros.length - 1 || nuevoRegistroPendiente"
+                        class="nav-button">
+              Siguiente
+              <ion-icon name="chevron-forward" slot="end"></ion-icon>
+            </ion-button>
+          </div>
+
+          <div class="action-buttons">
+            <ion-button fill="solid" color="primary"
+                        (click)="nuevoRegistro()"
+                        [disabled]="nuevoRegistroPendiente || bloquearNuevoRegistro"
+                        class="action-button">
+              <ion-icon name="add" slot="start"></ion-icon>
+              Nuevo
+            </ion-button>
+
+            <ion-button *ngIf="nuevoRegistroPendiente"
+                        fill="outline" color="medium"
+                        (click)="deshacerNuevoRegistro()"
+                        class="action-button">
+              <ion-icon name="close" slot="start"></ion-icon>
+              Cancelar
+            </ion-button>
+          </div>
+        </div>
+
+        <!-- GUARDAR -->
+        <div class="action-footer">
+          <ion-button expand="block"
+                      color="success"
+                      [disabled]="!hayCambios"
+                      (click)="salvarRegistro()"
+                      class="save-button">
+            <ion-icon name="save" slot="start"></ion-icon>
+            <span *ngIf="nuevoRegistroPendiente">Crear Nuevo Registro</span>
+            <span *ngIf="!nuevoRegistroPendiente">Guardar Cambios</span>
+          </ion-button>
+        </div>
+
+      </div>
+    </form>
   </ion-content>
 </ng-template>

@@ -14,13 +14,10 @@
     </ion-card-header>
     <ion-card-content>
       <ion-list>
-        <ion-item *ngFor="let catalogo of catalogos">
+        <ion-item *ngFor="let catalogo of catalogos" button (click)="editarCatalogo(catalogo)">
           <ion-label>
             {{ catalogo.Nombre }}
           </ion-label>
-          <ion-button slot="end" fill="clear" color="primary" (click)="editarCatalogo(catalogo)">
-            Editar
-          </ion-button>
         </ion-item>
       </ion-list>
     </ion-card-content>

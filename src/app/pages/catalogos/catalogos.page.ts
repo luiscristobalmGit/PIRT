@@ -27,7 +27,6 @@ export class CatalogosPage implements OnInit {
   cargarCatalogos(): void {
     this.catalogosService.listarCatalogos(4).subscribe({
       next: (data: Catalogo[]) => {
-        // Asegurarse que Nombre no sea undefined antes de trim
         this.catalogos = data.map(c => ({
           ...c,
           Nombre: c.Nombre ? c.Nombre.trim() : ''
@@ -40,12 +39,19 @@ export class CatalogosPage implements OnInit {
   }
 
   /**
-   * Navegar a detalle de un catálogo
+   * Navegar a detalle de un catálogo enviando Id y Nombre
    * @param catalogo 
    */
   editarCatalogo(catalogo: Catalogo): void {
     if (catalogo.Id != null) {
-      this.navCtrl.navigateForward(`/catalogos-detalle/${catalogo.Id}`);
+      this.navCtrl.navigateForward(
+        `/catalogos-detalle/${catalogo.Id}`, 
+        {
+          queryParams: { 
+            nombre: catalogo.Nombre || ''  // enviamos el nombre del catálogo
+          }
+        }
+      );
     } else {
       console.warn('El catálogo no tiene Id definido');
     }
@@ -56,7 +62,6 @@ export class CatalogosPage implements OnInit {
    */
   agregarCatalogo(): void {
     console.log('Agregar nuevo catálogo');
-    // Aquí puedes navegar a una página de "Agregar" si la tienes
     // this.navCtrl.navigateForward('/catalogos-agregar');
   }
 }

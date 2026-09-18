@@ -5,7 +5,7 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" (keydown.enter)="$event.preventDefault(); onSubmit()">
     <ion-list>
       <ion-item>
         <ion-input

@@ -13,11 +13,18 @@ export interface LoginResponse {
   idUsuario: number;
 }
 
+export interface UsuarioBusqueda {
+  id: number;
+  cuenta: string;
+  encontrado: boolean;
+  activo: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly AUTH_API_URL = `${environment.authApiUrl}/usuarios/validar`;
+  private readonly AUTH_API_URL = environment.authApiUrl;
   private authState = new BehaviorSubject<boolean>(false);
 
   constructor(
@@ -51,7 +58,7 @@ export class AuthService {
 
   async login(credentials: { cuenta: string; contrasena: string }): Promise<LoginResponse> {
     const response = await firstValueFrom(
-      this.http.post<LoginResponse>(this.AUTH_API_URL, credentials, {
+      this.http.post<LoginResponse>(`${this.AUTH_API_URL}/usuarios/validar`, credentials, {
         headers: new HttpHeaders({
           'Content-Type': 'application/json',
           'Accept': 'application/json'
@@ -68,6 +75,26 @@ export class AuthService {
     return response;
   }
 
+  async obtenerUsuarioPorCuenta(cuenta: string): Promise<{ id: number }> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<UsuarioBusqueda>(`${this.AUTH_API_URL}/usuarios/buscar?cuenta=${encodeURIComponent(cuenta)}`, {
+          headers: new HttpHeaders({
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          })
+        })
+      );
+      
+      console.log(`Búsqueda usuario ${cuenta}: ID=${response.id}, Encontrado=${response.encontrado}`);
+      return { id: response.id };
+      
+    } catch (error) {
+      console.error(`Error al buscar usuario ${cuenta}:`, error);
+      return { id: 1 };
+    }
+  }
+
   logout(): void {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('current_account');
@@ -78,6 +105,7 @@ export class AuthService {
   private handleError(error: HttpErrorResponse): Observable<never> {
     let errorMessage = 'Error de autenticación';
     if (error.status === 401) errorMessage = 'Credenciales inválidas';
+    else if (error.status === 403) errorMessage = 'Acceso denegado';
     else if (error.status === 0) errorMessage = 'Error de conexión con el servidor';
     else if (error.error?.message) errorMessage = error.error.message;
     return new Observable(subscriber => subscriber.error(new Error(errorMessage)));

@@ -21,13 +21,17 @@ export class RegistroAppPage implements OnInit {
     private authService: AuthService,
     private toastController: ToastController
   ) {
+    console.log('RegistroAppPage - Constructor ejecutado');
+    
     if (!this.authService.isLoggedIn()) {
+      console.warn('Usuario no autenticado, redirigiendo a login');
       this.router.navigate(['/login']);
       return;
     }
   }
 
   ngOnInit(): void {
+    console.log('RegistroAppPage - ngOnInit ejecutado');
     this.initializeForm();
   }
 
@@ -46,7 +50,7 @@ export class RegistroAppPage implements OnInit {
       plataformaFrontend: [''],
       plataformaBackend: [''],
       migraVersionPlataformaActual: [''],
-      migraNuevaTecnologiaSoftware: [''],
+      migraNuevaTecnologiaSoftware: [''], 
       migraNuevaTecnologiaHardware: [''],
       especificarSoftware: [''],
       especificarHardware: [''],

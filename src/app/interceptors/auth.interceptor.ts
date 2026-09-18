@@ -6,8 +6,7 @@ import { Observable } from 'rxjs';
 export class AuthInterceptor implements HttpInterceptor {
 
   private readonly excludedEndpoints: string[] = [
-    '/login',         // Ajusta si tu endpoint real de login es diferente
-    '/registro-app'   // Otro ejemplo de endpoint público
+    '/login'         // Ajusta si tu endpoint real de login es diferente
   ];
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {

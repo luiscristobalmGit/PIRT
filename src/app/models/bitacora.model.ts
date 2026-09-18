@@ -27,7 +27,7 @@ export interface BitacoraResponse {
 }
 
 export interface CorreoUsuario {
-  Correo: string;
+  Correos: string;
   Tipo: string;
   CorreoActivo: boolean | number;
 }

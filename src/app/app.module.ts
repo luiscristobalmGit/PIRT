@@ -17,8 +17,11 @@ import { ErrorInterceptor } from './interceptors/error.interceptor';
 import { ToastService } from './services/toast.service';
 import { AuthService } from './services/auth.service';
 
+
 @NgModule({
-  declarations: [AppComponent],
+  declarations: [
+    AppComponent,
+  ],
   imports: [
     BrowserModule,
     IonicModule.forRoot(),

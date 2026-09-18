@@ -25,36 +25,47 @@ export class HomePage implements OnInit {
   }
 
   // Método de navegación seguro para todos los cards
-  navigateTo(path: string): void {
-    this.router.navigate([path])
-      .then((success: boolean) => {
-        if (!success) {
-          console.warn(`Navegación a ${path} fallida, intentando con navigateByUrl`);
-          this.router.navigateByUrl(path).catch(err => {
-            console.error(`Error navegando a ${path}:`, err);
-            this.mostrarToast(`Redirigiendo a ${path}`, 'warning');
-            setTimeout(() => window.location.href = path, 1000);
-          });
-        }
-      })
-      .catch(err => {
-        console.error('Error en navigate:', err);
-        this.router.navigateByUrl(path).catch(() => {
-          this.mostrarToast(`Redirigiendo a ${path}`, 'warning');
-          setTimeout(() => window.location.href = path, 1000);
-        });
-      });
+  async navigateTo(path: string): Promise<void> {
+    console.log(`Intentando navegar a: ${path}`);
+    
+    try {
+      // Verificar autenticación primero
+      if (!this.authService.isLoggedIn()) {
+        await this.mostrarToast('Sesión expirada, redirigiendo al login', 'warning');
+        this.router.navigate(['/login'], { replaceUrl: true });
+        return;
+      }
+
+      // Intentar navegación
+      const navigationResult = await this.router.navigate([path]);
+      console.log(`Resultado de la navegación a ${path}:`, navigationResult);
+      
+      if (navigationResult) {
+        console.log(`Navegación exitosa a: ${path}`);
+      } else {
+        console.warn(`Navegación a ${path} falló (navigationResult: false)`);
+        await this.mostrarToast(`No se pudo acceder a ${path}`, 'warning');
+      }
+    } catch (error) {
+      console.error(`Error navegando a ${path}:`, error);
+      await this.mostrarToast(`Error al acceder a ${path}`, 'danger');
+    }
   }
 
   // Cierra sesión y redirige a login
   async salir(): Promise<void> {
     try {
       await this.authService.logout();
-      this.router.navigate(['/login'], { replaceUrl: true, state: { clearHistory: true } })
+      this.router.navigate(['/login'], { replaceUrl: true })
+        .then(success => {
+          if (!success) {
+            console.warn('Navigate falló, usando navigateByUrl');
+            this.router.navigateByUrl('/login');
+          }
+        })
         .catch(err => {
           console.error('Error al navegar a login:', err);
-          this.mostrarToast('Redirigiendo a login', 'warning');
-          setTimeout(() => window.location.href = '/login', 1000);
+          this.router.navigateByUrl('/login');
         });
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
@@ -66,7 +77,7 @@ export class HomePage implements OnInit {
   private async mostrarToast(mensaje: string, color: string = 'primary'): Promise<void> {
     const toast = await this.toastController.create({
       message: mensaje,
-      duration: 2000,
+      duration: 3000,
       color,
       position: 'top'
     });

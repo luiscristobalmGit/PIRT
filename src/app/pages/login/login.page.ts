@@ -42,6 +42,7 @@ export class LoginPage {
   }
 
   async onSubmit(): Promise<void> {
+    // Este método se llama tanto al hacer clic en el botón como al presionar Enter
     if (this.loginForm.invalid || this.isLoading) {
       this.markFormAsTouched();
       return;
@@ -54,23 +55,33 @@ export class LoginPage {
     try {
       const response = await this.authService.login({ cuenta, contrasena });
       this.intentosFallidos = 0;
+      console.log(`Login exitoso para cuenta: ${response.rol}`);
 
-      // Registrar acción exitosa en bitácora
+      // Registrar acción exitosa en bitácora (Logueo aprobado - IdAcciones: 1)
       await this.bitacoraService.registrarAccion({
         idUsuarios: response.idUsuario,
         cuenta: response.username,
-        idAcciones: 1, // Acción “Inicio de sesión”
+        idAcciones: 1, // "Logueo aprobado"
         activo: 1
       });
 
       await this.router.navigate(['/home'], { replaceUrl: true });
     } catch (error: any) {
-      // Registrar intento fallido
-      await this.bitacoraService.registrarIntentoFallido(
-        cuenta,
-        error?.idUsuario ?? 0,
-        3
-      ).catch(e => console.error('Error al registrar intento fallido:', e));
+      // Registrar intento fallido en bitácora (Intento fallido guardado - IdAcciones: 3)
+      try {
+        // Obtener ID correcto usando el servicio real
+        const usuario = await this.authService.obtenerUsuarioPorCuenta(cuenta);
+        console.log(`Usuario para bitácora: Cuenta=${cuenta}, ID=${usuario.id}`);
+
+        await this.bitacoraService.registrarAccion({
+          idUsuarios: usuario.id,
+          cuenta: cuenta,
+          idAcciones: 3, // "Intento fallido guardado"
+          activo: 1
+        });
+      } catch (bitacoraError) {
+        console.error('Error al registrar intento fallido en bitácora:', bitacoraError);
+      }
 
       this.handleLoginError(error);
     } finally {
@@ -82,15 +93,23 @@ export class LoginPage {
     this.intentosFallidos++;
     this.loginForm.get('contrasena')?.reset();
 
-    if (error.status === 401) this.errorMessage = this.errorMessages.invalidCredentials;
-    else if (error.status === 0 || error.status === 504) this.errorMessage = this.errorMessages.connectionError;
-    else this.errorMessage = error?.message || this.errorMessages.serverError;
+    if (error.status === 401) {
+      this.errorMessage = this.errorMessages.invalidCredentials;
+    } else if (error.status === 403) {
+      this.errorMessage = 'Acceso denegado - verifique la URL del servidor';
+    } else if (error.status === 0 || error.status === 504) {
+      this.errorMessage = this.errorMessages.connectionError;
+    } else {
+      this.errorMessage = error?.message || this.errorMessages.serverError;
+    }
 
     this.mostrarToast(this.errorMessage).catch(e => console.error('Error mostrando toast:', e));
   }
 
   private markFormAsTouched(): void {
-    Object.values(this.loginForm.controls).forEach(control => control.markAsTouched());
+    Object.values(this.loginForm.controls).forEach(control => {
+      control.markAsTouched();
+    });
   }
 
   private async mostrarToast(mensaje: string, color: string = 'danger'): Promise<void> {
@@ -98,10 +117,9 @@ export class LoginPage {
       message: mensaje,
       duration: 3000,
       position: 'top',
-      color,
+      color: color,
       buttons: [{ text: 'OK', role: 'cancel' }]
     });
     await toast.present();
   }
-
 }

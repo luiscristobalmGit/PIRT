@@ -34,7 +34,7 @@
         <div *ngIf="getCorreos(item).length > 0" class="ion-padding-top">
           <p><strong>Correos:</strong></p>
           <ion-chip *ngFor="let correo of getCorreos(item)" [color]="correo.CorreoActivo ? 'success' : 'danger'">
-            <ion-label>{{ correo.Correo }} ({{ correo.Tipo }})</ion-label>
+            <ion-label>{{ correo.Correos }} ({{ correo.Tipo }})</ion-label>
           </ion-chip>
         </div>
 
